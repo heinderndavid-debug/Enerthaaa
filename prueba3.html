@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnerthIA - Clasificador Interactivo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* ===== Body ===== */
+body { font-family: 'Segoe UI', Arial, sans-serif; margin:0; padding:0; background:linear-gradient(135deg,#d4fc79,#96e6a1); overflow-x:hidden;}
+/* ===== Landing ===== */
+#landing {display:flex; flex-direction:column; justify-content:center; align-items:center; height:100vh; text-align:center; color:white;}
+#landing h1{font-size:48px; margin-bottom:15px; text-shadow:2px 2px 6px rgba(0,0,0,0.3); animation:fadeInDown 1s;}
+#landing p{font-size:22px; margin-bottom:30px; animation:fadeInUp 1s;}
+#landing button{padding:16px 36px; font-size:18px; border:none; border-radius:16px; background:#27ae60; color:white; cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,0.3); transition:0.3s;}
+#landing button:hover{background:#2ecc71; transform:scale(1.05);}
+/* ===== Main Container ===== */
+.contenedor{width:90%; max-width:1200px; margin:40px auto; background:white; padding:30px; border-radius:20px; box-shadow:0 15px 35px rgba(0,0,0,0.15); display:none; transition:0.5s;}
+header{text-align:center; margin-bottom:30px;}
+header h1{color:#27ae60; font-size:36px; margin-bottom:8px; animation:fadeInDown 1s;}
+header p{color:#555; font-size:18px; animation:fadeInUp 1s;}
+/* ===== Inputs ===== */
+input[type=text], select{width:100%; padding:14px; border:1px solid #c8e6c9; border-radius:12px; font-size:16px; transition:0.3s;}
+input[type=text]:focus, select:focus{border-color:#27ae60; box-shadow:0 0 12px rgba(39,174,96,0.4); outline:none;}
+/* ===== Buttons ===== */
+button{padding:12px 22px; background-color:#27ae60; color:white; border:none; border-radius:12px; cursor:pointer; font-size:16px; transition:0.3s; box-shadow:0 5px 15px rgba(39,174,96,0.2);}
+button:hover{background-color:#2ecc71; transform:translateY(-2px);}
+button.secondary{background-color:#16a085;}
+button.secondary:hover{background-color:#1abc9c; transform:translateY(-2px);}
+/* ===== Grid ===== */
+.grid{display:grid; grid-template-columns:1fr 450px; gap:25px;}
+@media(max-width:900px){.grid{grid-template-columns:1fr;}}
+/* ===== Cards ===== */
+.card{background:white; padding:22px; border-radius:20px; border:1px solid #c8e6c9; box-shadow:0 10px 25px rgba(0,0,0,0.1); transition: transform 0.3s ease, box-shadow 0.3s ease;}
+.card:hover{transform:translateY(-5px) scale(1.02); box-shadow:0 20px 40px rgba(0,0,0,0.15);}
+.card h2{color:#27ae60; margin-top:0; font-size:24px; margin-bottom:12px;}
+.small{color:#555; font-size:14px;}
+table{width:100%; border-collapse:collapse; margin-top:12px; transition:0.3s;}
+th{background:#27ae60; color:white; padding:10px; border-radius:8px 8px 0 0;}
+td{padding:10px; border-bottom:1px solid #c8e6c9; text-align:left;}
+tr:hover{background:#e8f5e9;}
+.flex{display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+canvas{background:#f1f8f1; border-radius:12px; padding:8px; margin-top:12px;}
+#resultado{animation:bounce 1s infinite; font-weight:bold; color:#27ae60; font-size:16px; margin-top:10px;}
+footer{text-align:center; font-size:14px; color:#555; margin-top:40px;}
+
+/* ===== Animations ===== */
+@keyframes fadeInDown{0%{opacity:0; transform:translateY(-20px);}100%{opacity:1; transform:translateY(0);}}
+@keyframes fadeInUp{0%{opacity:0; transform:translateY(20px);}100%{opacity:1; transform:translateY(0);}}
+@keyframes bounce{0%,20%,50%,80%,100%{transform:translateY(0);}40%{transform:translateY(-8px);}60%{transform:translateY(-4px);}}
+</style>
+</head>
+<body>
+
+<!-- Landing page -->
+<div id="landing">
+  <h1>🌞 Bienvenido a EnerthIA</h1>
+  <p>Clasifica titulares de noticias sobre energías renovables y no renovables con visualizaciones interactivas.</p>
+  <button id="btnEnter">Ingresar al Clasificador</button>
+</div>
+
+<!-- App principal -->
+<div class="contenedor" id="mainApp">
+<header>
+  <h1>🌞 EnerthIA</h1>
+  <p>Clasificador Naive Bayes con métricas y gráficos animados en tiempo real.</p>
+</header>
+
+<div class="grid">
+  <div>
+    <div class="card">
+      <h2>1️⃣ Clasificar Titular</h2>
+      <input id="inputTitular" type="text" placeholder="Ej: Nueva planta fotovoltaica..." />
+      <div class="flex" style="margin-top:12px;">
+        <button id="btnClasificar">Clasificar</button>
+        <button class="secondary" id="btnEjemplo">Agregar ejemplo</button>
+        <select id="selectLabel">
+          <option value="solar">Solar</option>
+          <option value="eolica">Eólica</option>
+          <option value="biomasa">Biomasa</option>
+          <option value="hidroelectrica">Hidroeléctrica</option>
+          <option value="geotermica">Geotérmica</option>
+          <option value="mareomotriz">Mareomotriz</option>
+          <option value="otras">Otras</option>
+          <option value="no_renovable">No renovable</option>
+        </select>
+      </div>
+      <p id="resultado" class="small"></p>
+    </div>
+
+    <div class="card">
+      <h2>2️⃣ Dataset y Entrenamiento</h2>
+      <div id="datasetList" class="small" style="max-height:180px;overflow:auto;border:1px solid #c8e6c9;padding:6px;border-radius:8px;"></div>
+      <div class="flex" style="margin-top:10px;">
+        <button id="btnRetrain">Reentrenar modelo</button>
+        <button class="secondary" id="btnReset">Restaurar dataset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📈 Métricas</h2>
+      <div class="flex" style="justify-content:space-between;">
+        <div><div class="small">Tamaño dataset</div><b id="sizeTrain">—</b></div>
+        <div><div class="small">Accuracy</div><b id="accuracy">—</b></div>
+        <div><div class="small">Clase dominante</div><b id="mostProb">—</b></div>
+      </div>
+      <div id="confMatrix" style="margin-top:12px;overflow:auto;"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>📊 Distribución de Categorías</h2>
+      <canvas id="pieCat" height="220"></canvas>
+      <canvas id="barRen" height="220"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>ℹ️ Información</h2>
+      <p class="small">Este prototipo usa un modelo <b>Naive Bayes multinomial</b> con suavizado de Laplace implementado en JavaScript. Ideal para aprendizaje y demostraciones de clasificación de texto.</p>
+    </div>
+  </div>
+</div>
+
+<footer>EnerthIA - Demo interactiva de clasificación de noticias de energía</footer>
+</div>
+
+<script>
+// ===== Landing =====
+document.getElementById('btnEnter').onclick = function(){
+  document.getElementById('landing').style.display='none';
+  document.getElementById('mainApp').style.display='block';
+}
+
+// ===== Dataset y modelo =====
+let initialDataset=[
+  {text:"Instalan paneles solares en la ciudad",label:"solar"},
+  {text:"Nueva planta fotovoltaica entra en operación",label:"solar"},
+  {text:"Subsidios para energía solar residencial",label:"solar"},
+  {text:"Parque eólico offshore produce récord de potencia",label:"eolica"},
+  {text:"Turbinas de viento abastecen comunidades costeras",label:"eolica"},
+  {text:"Planta de biomasa transforma residuos en energía",label:"biomasa"},
+  {text:"Producción de biogás desde residuos agrícolas",label:"biomasa"},
+  {text:"Aumenta extracción de petróleo en el país",label:"no_renovable"},
+  {text:"Planta de carbón amplía producción",label:"no_renovable"},
+  {text:"Debate por energía nuclear y seguridad",label:"no_renovable"},
+  {text:"Campaña de reciclaje para sostenibilidad ambiental",label:"otras"},
+  {text:"Política pública fomenta desarrollo verde",label:"otras"}
+];
+let dataset = JSON.parse(JSON.stringify(initialDataset));
+let model = null;
+
+function tokenize(text){return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(t=>t.length>2);}
+function trainNaiveBayes(data){
+  const termCounts={}, docCounts={}, vocab=new Set();
+  data.forEach(({text,label})=>{
+    docCounts[label]=(docCounts[label]||0)+1;
+    if(!termCounts[label]) termCounts[label]={};
+    tokenize(text).forEach(t=>{vocab.add(t); termCounts[label][t]=(termCounts[label][t]||0)+1;});
+  });
+  const totalTerms={}; Object.keys(termCounts).forEach(lbl=>{totalTerms[lbl]=Object.values(termCounts[lbl]).reduce((a,b)=>a+b,0);});
+  const priors={}; Object.keys(docCounts).forEach(lbl=>{priors[lbl]=Math.log(docCounts[lbl]/data.length);});
+  model={vocab:[...vocab],termCounts,totalTerms,priors,V:vocab.size};
+}
+function predict(text){
+  if(!model) return {label:null};
+  const tokens=tokenize(text);
+  const scores={};
+  Object.keys(model.priors).forEach(lbl=>{
+    let score=model.priors[lbl];
+    const denom=model.totalTerms[lbl]+model.V;
+    tokens.forEach(t=>{score+=Math.log(((model.termCounts[lbl][t]||0)+1)/denom);});
+    scores[lbl]=score;
+  });
+  const best=Object.entries(scores).sort((a,b)=>b[1]-a[1])[0];
+  return {label:best?best[0]:null};
+}
+
+function evaluate(data){
+  if(data.length<4) return {accuracy:null,conf:null,labels:[]};
+  const shuffled=data.slice().sort(()=>Math.random()-0.5);
+  const nTest=Math.max(1,Math.floor(data.length*0.25));
+  const test=shuffled.slice(0,nTest), train=shuffled.slice(nTest);
+  trainNaiveBayes(train);
+  let correct=0;
+  const labels=[...new Set(data.map(d=>d.label))];
+  const conf={}; labels.forEach(a=>conf[a]=Object.fromEntries(labels.map(b=>[b,0])));
+  test.forEach(({text,label})=>{
+    const p=predict(text).label;
+    if(p===label) correct++;
+    conf[label][p]=(conf[label][p]||0)+1;
+  });
+  const acc=correct/test.length;
+  trainNaiveBayes(data);
+  return {accuracy:acc,conf,labels};
+}
+
+// ===== UI =====
+const inputTitular=document.getElementById('inputTitular');
+const resultado=document.getElementById('resultado');
+const datasetList=document.getElementById('datasetList');
+const sizeTrain=document.getElementById('sizeTrain');
+const accuracyEl=document.getElementById('accuracy');
+const mostProb=document.getElementById('mostProb');
+const confMatrix=document.getElementById('confMatrix');
+
+let pieChart, barChart;
+function initCharts(){
+  pieChart=new Chart(document.getElementById('pieCat'),{
+    type:'pie',
+    data:{labels:[],datasets:[{data:[],backgroundColor:['#f1c40f','#3498db','#2ecc71','#9b59b6','#e67e22','#1abc9c','#7f8c8d','#e74c3c']}]},
+    options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:ctx=>ctx.label+': '+ctx.parsed+'%'}}}}
+  });
+  barChart=new Chart(document.getElementById('barRen'),{
+    type:'bar',
+    data:{labels:['Renovables','No renovables'],datasets:[{data:[0,0],backgroundColor:['#27ae60','#c0392b']}]},
+    options:{scales:{y:{beginAtZero:true}}, plugins:{tooltip:{callbacks:{label:ctx=>ctx.label+': '+ctx.parsed+' unidades'}}}}
+  });
+}
+
+function renderDataset(){datasetList.innerHTML=dataset.slice().reverse().map(d=>`"${d.text}" → <b>${d.label}</b>`).join('<br>');}
+
+function updateCharts(){
+  const counts={}; dataset.forEach(d=>counts[d.label]=(counts[d.label]||0)+1);
+  const labels=Object.keys(counts), data=Object.values(counts);
+  const total=data.reduce((a,b)=>a+b,0);
+  const dataPerc = data.map(d=>Math.round(d/total*100));
+  pieChart.data.labels=labels; pieChart.data.datasets[0].data=dataPerc; pieChart.update();
+  const renLabels=['solar','eolica','biomasa','hidroelectrica','geotermica','mareomotriz','otras'];
+  let ren=0,non=0; Object.entries(counts).forEach(([k,v])=>renLabels.includes(k)?ren+=v:non+=v);
+  barChart.data.datasets[0].data=[ren,non]; barChart.update();
+}
+
+function updateUI(){
+  trainNaiveBayes(dataset);
+  renderDataset();
+  sizeTrain.textContent=dataset.length;
+  const ev=evaluate(dataset);
+  accuracyEl.textContent=ev.accuracy?(ev.accuracy*100).toFixed(1)+'%':'n/a';
+  const priorEntries=Object.entries(model.priors).sort((a,b)=>b[1]-a[1]);
+  mostProb.textContent=priorEntries.length?priorEntries[0][0]:'—';
+  confMatrix.innerHTML='';
+  if(ev.conf && ev.labels.length){
+    let html='<table><tr><th>Real \\ Pred</th>'+ev.labels.map(l=>`<th>${l}</th>`).join('')+'</tr>';
+    ev.labels.forEach(r=>{
+      const totalRow=Object.values(ev.conf[r]).reduce((a,b)=>a+b,0)||1;
+      html+=`<tr><td><b>${r}</b></td>`+ev.labels.map(c=>`<td>${ev.conf[r][c]} (${((ev.conf[r][c]/totalRow)*100).toFixed(1)}%)</td>`).join('')+'</tr>';
+    });
+    confMatrix.innerHTML=html;
+  } else confMatrix.textContent='No hay suficientes ejemplos.';
+  updateCharts();
+}
+
+// ===== Botones =====
+document.getElementById('btnClasificar').onclick=()=>{
+  const text=inputTitular.value.trim(); if(!text)return alert('Escribe un titular');
+  const p=predict(text);
+  resultado.textContent=`✅ Predicción: ${p.label||'Indefinida'}`;
+  inputTitular.value='';
+};
+
+document.getElementById('btnEjemplo').onclick=()=>{
+  const text=inputTitular.value.trim(); if(!text)return alert('Escribe un titular');
+  const label=document.getElementById('selectLabel').value;
+  dataset.push({text,label}); inputTitular.value='';
+  updateUI();
+};
+
+document.getElementById('btnRetrain').onclick=()=>{
+  updateUI(); alert('Modelo reentrenado');
+};
+
+document.getElementById('btnReset').onclick=()=>{
+  if(confirm('¿Restaurar dataset inicial?')){
+    dataset=JSON.parse(JSON.stringify(initialDataset));
+    updateUI();
+  }
+};
+
+// ===== Inicialización =====
+initCharts(); updateUI();
+</script>
+</body>
+</html>
